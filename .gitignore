@@ -1,0 +1,14 @@
+# Mac
+.DS_Store
+
+# Data generada por la pipeline
+data/
+
+# Logs
+*.log
+
+# Python envs/cache
+__pycache__/
+*.pyc
+.venv/
+venv/
