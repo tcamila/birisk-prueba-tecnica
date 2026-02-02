@@ -1,104 +1,196 @@
 Prueba Técnica BiRisk – Pipeline de Datos
 
-Este proyecto implementa un pipeline ETL completo para procesar eventos de crédito usando PySpark y la arquitectura Medallion (Bronze, Silver y Gold).
+Este repositorio implementa un pipeline ETL completo en PySpark siguiendo la arquitectura Medallion (Bronze → Silver → Gold) para procesar eventos de crédito, validar calidad de datos y generar métricas de negocio con reportes gráficos automáticos.
 
+El pipeline cubre:
+
+Ingesta de datos crudos
+
+Limpieza y enriquecimiento
+
+Cuarentena de registros inválidos
+
+Agregaciones analíticas
+
+Generación de reportes
+
+Validaciones automáticas al final del proceso
+
+Arquitectura
+Bronze  →  Silver (Clean / Quarantine)  →  Gold  →  Reports
+
+
+Bronze: datos crudos con auditoría
+
+Silver Clean: datos transformados y enriquecidos
+
+Silver Quarantine: registros inválidos
+
+Gold: KPIs agregados
+
+Reports: visualizaciones en PNG
+
+Validation: controles automáticos de calidad
+
+Estructura del Proyecto
 birisk-prueba-tecnica/
 ├── data/
-│   ├── input/
-│   ├── bronze/
-│   ├── silver/
-│   ├── silver_quarantine/
-│   ├── gold/
-│   └── reports/
+│   ├── input/               # Datos de entrada
+│   ├── bronze/              # Datos crudos
+│   ├── silver/              # Datos limpios
+│   ├── silver_quarantine/   # Registros inválidos
+│   ├── gold/                # KPIs agregados
+│   └── reports/             # Gráficos finales
 ├── src/
-│   ├── config/
-│   ├── utils/
-│   ├── pipelines/
-│   ├── reports/
-│   └── validation/
-├── run_all.sh
+│   ├── config/              # Configuración del proyecto
+│   ├── utils/               # Funciones auxiliares
+│   ├── pipelines/           # Lógica ETL por capa
+│   ├── reports/             # Generación de gráficos
+│   └── validation/          # Validaciones automáticas
+├── run_all.sh               # Orquestador del pipeline
 ├── requirements.txt
 └── README.md
 
-Requisitos
+ Requisitos
 
-Python 3.10 o superior
+Python 3.10+
 
-Java 17 (necesario para PySpark)
+Java 17 (requerido por Spark)
 
 PySpark
 
-Virtualenv
+virtualenv
 
 Instalación
 
-Crea y activa un entorno virtual, luego instala las dependencias:
+Crear y activar entorno virtual:
 
 python3 -m venv .venv
 source .venv/bin/activate
+
+
+Instalar dependencias:
+
 pip install -r requirements.txt
 
 Ejecución
 
-Para ejecutar el pipeline completo (ingesta, transformación, analítica, reportes y validación) de forma secuencial:
+Para correr todo el pipeline de forma secuencial:
 
 bash run_all.sh
 
-Salidas por capa
 
-Bronze: Ingesta de datos crudos en formato Parquet con auditoría básica (archivo fuente, timestamp de carga).
+Este script ejecuta:
 
-Silver:
+Ingesta → Bronze
 
-Clean: Datos enriquecidos unidos con tablas de referencia, strings estandarizados.
+Transformaciones → Silver
 
-Quarantine: Filas que fallan reglas de calidad (ej. valores negativos, claves inválidas).
+Validaciones y cuarentena
 
-Gold: KPIs de negocio agregados (por región, producto y mes).
+KPIs → Gold
 
-Reports: Gráficos PNG generados a partir de datos Gold en data/reports/.
+Reportes gráficos
 
-Validación automática
-
-El script src/validation/validate_outputs.py realiza las siguientes verificaciones al finalizar el pipeline:
-
-Verifica que existan todos los directorios de salida esperados.
-
-Asegura que todas las tablas contengan filas (count > 0).
-
-Revisa que no haya columnas duplicadas en los datasets.
-
-Confirma que se generaron las imágenes de reporte (PNG).
-
-Sale con código de error 1 si alguna verificación falla.
+Validaciones finales
 
 Resultados por Capa
-
 Bronze
-Datos crudos guardados en formato Parquet, con información básica como archivo origen y fecha de carga.
+
+Datos crudos en formato Parquet
+
+Auditoría:
+
+archivo fuente
+
+timestamp de carga
 
 Silver
+Clean
 
-Clean: Datos limpios y enriquecidos con tablas de referencia, y textos estandarizados.
+Limpieza de campos
 
-Quarantine: Filas que no cumplen reglas de calidad (por ejemplo valores negativos o campos obligatorios vacíos).
+Normalización de strings
+
+Enriquecimiento con tablas de referencia
+
+Conversión de tipos
+
+Quarantine
+
+Registros que violan reglas de calidad:
+
+valores negativos
+
+campos obligatorios vacíos
+
+claves inválidas
 
 Gold
-Indicadores del negocio (KPIs) agregados por región, producto y mes.
+
+KPIs agregados por:
+
+región
+
+producto
+
+mes
+
+Ejemplos:
+
+total de créditos
+
+promedio por producto
+
+número de eventos
 
 Reports
-Gráficos en formato PNG generados desde la capa Gold y guardados en data/reports/.
+
+Gráficos en formato PNG
+
+Generados desde la capa Gold
+
+Guardados en:
+
+data/reports/
 
 Validación Automática
 
-El script src/validation/validate_outputs.py revisa al final del pipeline que todo esté bien:
+Al finalizar el pipeline se ejecuta:
 
-Verifica que existan las carpetas de salida.
+src/validation/validate_outputs.py
 
-Revisa que las tablas tengan datos (más de 0 filas).
 
-Valida que no haya columnas duplicadas.
+Este script verifica:
 
-Confirma que se hayan generado las imágenes de los reportes (PNG).
+ existencia de carpetas esperadas
 
-Termina con error (código 1) si alguna validación falla.
+ tablas con filas (> 0)
+
+ ausencia de columnas duplicadas
+
+ generación de reportes PNG
+
+Si alguna validación falla:
+
+el pipeline termina con exit code = 1
+
+Esto permite integración futura con CI/CD.
+
+Calidad de Datos
+
+Las reglas actuales incluyen:
+
+columnas obligatorias no nulas
+
+valores numéricos positivos
+
+claves válidas
+
+eliminación de duplicados
+
+normalización textual
+
+Los registros inválidos se envían automáticamente a:
+
+data/silver_quarantine/
